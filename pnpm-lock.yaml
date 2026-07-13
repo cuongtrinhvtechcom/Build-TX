@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@emurgo/cardano-serialization-lib-nodejs':
+        specifier: ^15.0.3
+        version: 15.0.3
       '@hydra-sdk/bridge':
         specifier: ^1.3.0
         version: 1.3.0(@harmoniclabs/bytestring@1.0.0)(@harmoniclabs/cbor@1.6.6)(@harmoniclabs/pair@1.0.0)
@@ -20,6 +23,9 @@ importers:
       '@hydra-sdk/transaction':
         specifier: ^1.1.8
         version: 1.1.8(@harmoniclabs/bytestring@1.0.0)(@harmoniclabs/cbor@1.6.6)(@harmoniclabs/pair@1.0.0)
+      bip39:
+        specifier: ^3.1.0
+        version: 3.1.0
       prompts:
         specifier: ^2.4.2
         version: 2.4.2
@@ -81,6 +87,9 @@ packages:
 
   '@emurgo/cardano-serialization-lib-nodejs@14.1.2':
     resolution: {integrity: sha512-g8sxCEaQXqRt4A3zmhebuo+pMucVDs/4FlkUD+J+awJCJMAkK7eCFBEb09d8+jREec687D5fY+FG9NemExSQhQ==}
+
+  '@emurgo/cardano-serialization-lib-nodejs@15.0.3':
+    resolution: {integrity: sha512-CZkAF7P3Ip3gUCAa6v93DLKp9hGqsfE6F/b3Qrqvym7rEJKi3j+dDk/OPxtmynWWGHhqXL85vzFOOwVduhLAjA==}
 
   '@harmoniclabs/bigint-utils@1.0.0':
     resolution: {integrity: sha512-OhZMHcdtH2hHKMlxWFHf71PmKHdoi9ARpjS9mUu0/cd8VWDDjT7VQoQwC5NN/68iyO4O5Dojrvrp9tjG5BDABA==}
@@ -435,6 +444,8 @@ snapshots:
   '@emurgo/cardano-serialization-lib-browser@14.1.2': {}
 
   '@emurgo/cardano-serialization-lib-nodejs@14.1.2': {}
+
+  '@emurgo/cardano-serialization-lib-nodejs@15.0.3': {}
 
   '@harmoniclabs/bigint-utils@1.0.0':
     dependencies:

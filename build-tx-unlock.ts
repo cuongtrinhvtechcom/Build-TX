@@ -10,6 +10,7 @@ import {
   Converter,
 } from "@hydra-sdk/core";
 import { emptyRedeemer, TxBuilder } from "@hydra-sdk/transaction";
+import prompts from "prompts";
 
 const REDEEMER_TAG = {
   MINT: CardanoWASM.RedeemerTag.new_mint(),
@@ -28,7 +29,49 @@ type RedeemerBuilder = {
   };
 };
 
-export const buildRedeemer = (
+export const isValidAddress = (
+  address: string | Uint8Array,
+  type: "bech32" | "hex" | "bytes" = "bech32",
+): boolean => {
+  // Further validation can be added here based on specific address formats
+  try {
+    let wasmAddr: CardanoWASM.Address | null = null;
+    if (typeof address === "string") {
+      if (address.length === 0) return false;
+      if (type === "bech32") {
+        wasmAddr = CardanoWASM.Address.from_bech32(address);
+      } else if (type === "hex") {
+        wasmAddr = CardanoWASM.Address.from_hex(address);
+      } else {
+        return false;
+      }
+    } else if (address instanceof Uint8Array) {
+      if (address.length === 0) return false;
+      wasmAddr = CardanoWASM.Address.from_bytes(address);
+    } else {
+      return false;
+    }
+    if (!wasmAddr) return false;
+    return wasmAddr.is_malformed() === false;
+  } catch (e) {
+    return false;
+  }
+};
+
+function getPubkeyHashFromAddress(address: string): string | null {
+  try {
+    if (!isValidAddress(address)) {
+      return null;
+    }
+    const wasmAddr = CardanoWASM.Address.from_bech32(address);
+    const paymentCred = wasmAddr.payment_cred()?.to_keyhash()?.to_hex();
+    return paymentCred || null;
+  } catch {
+    return null;
+  }
+}
+
+export const buildRedeemer = async (
   plutusData: CardanoWASM.PlutusData,
   opt: RedeemerBuilder = {
     tag: "SPEND",
@@ -46,31 +89,85 @@ export const buildRedeemer = (
 };
 
 async function main() {
-  const blockfrostProvider = new ProviderUtils.BlockfrostProvider({
-    apiKey: "preprod2luHm2r4rVpgWsIomeLUBU6aoUaMK9Lv",
-    network: "preprod",
-  });
-  const txBuilder = new TxBuilder({
-    isHydra: true,
-    params: {
-      minFeeA: 44,
-      minFeeB: 155381,
+  // Collect user inputs
+  const config = await prompts([
+    {
+      type: "select",
+      name: "network",
+      message: "Chọn Network:",
+      choices: [
+        { title: "Preprod", value: "preprod" },
+        { title: "Mainnet", value: "mainnet" },
+      ],
+      initial: 0,
     },
+    {
+      type: "text",
+      name: "blockfrostApiKey",
+      message: "Nhập Blockfrost API Key:",
+      initial: "preprod2luHm2r4rVpgWsIomeLUBU6aoUaMK9Lv",
+    },
+    {
+      type: "text",
+      name: "mnemonic",
+      message: "Nhập Mnemonic (24 từ, cách nhau bởi dấu cách):",
+      initial:
+        "rule oblige upon genre boat early absurd plate news iron mask vivid strategy hamster artwork model juice junk mechanic opera screen coach fall figure",
+      validate: (value) => {
+        const words = value.trim().split(/\s+/);
+        return words.length === 24 || words.length === 12
+          ? true
+          : "Mnemonic phải có 12 hoặc 24 từ";
+      },
+    },
+    {
+      type: "text",
+      name: "validatorAddress",
+      message: "Nhập địa chỉ ví script:",
+      validate: (value) =>
+        value.startsWith("addr") ? true : "Địa chỉ phải bắt đầu bằng 'addr'",
+    },
+    {
+      type: "text",
+      name: "txValidator",
+      message: "Nhập txHash của validator:",
+    },
+    {
+      type: "text",
+      name: "cborHexScript",
+      message: "Nhập cborHex của validator:",
+    },
+    {
+      type: "text",
+      name: "inputAddress",
+      message: "Nhập địa chỉ build giao dịch:",
+      initial:
+        "addr_test1qzffyx6rat8fn2aprxt7j2ukurk693t85j3nmykjyj8qttypakjzppyxaqj2yzdehqasmearegz6z0c6j2nzl72xw4jscgknrc",
+      validate: (value) =>
+        value.startsWith("addr") ? true : "Địa chỉ phải bắt đầu bằng 'addr'",
+    },
+    {
+      type: "text",
+      name: "outputAddress",
+      message: "Nhập địa chỉ nhận (output address):",
+      initial:
+        "addr_test1qzffyx6rat8fn2aprxt7j2ukurk693t85j3nmykjyj8qttypakjzppyxaqj2yzdehqasmearegz6z0c6j2nzl72xw4jscgknrc",
+      validate: (value) =>
+        value.startsWith("addr") ? true : "Địa chỉ phải bắt đầu bằng 'addr'",
+    },
+  ]);
+
+  const blockfrostProvider = new ProviderUtils.BlockfrostProvider({
+    apiKey: config.blockfrostApiKey,
+    network: config.network,
   });
+  const txBuilder = new TxBuilder();
 
-  const SLOT_CONFIG: (typeof SLOT_CONFIG_NETWORK)["PREPROD"] = {
-    zeroTime: 1654041600000 + 1728000000,
-    zeroSlot: 86400,
-    slotLength: 1000,
-    startEpoch: 4,
-    epochLength: 432000,
-  } as const;
-
-  const mnemonic =
-    "rule oblige upon genre boat early absurd plate news iron mask vivid strategy hamster artwork model juice junk mechanic opera screen coach fall figure";
+  const mnemonic = config.mnemonic;
   const mnemonicWords = mnemonic.trim().split(/\s+/);
   const wallet = new AppWallet({
-    networkId: NETWORK_ID.PREPROD,
+    networkId:
+      NETWORK_ID[config.network.toUpperCase() as keyof typeof NETWORK_ID],
     key: {
       type: "mnemonic",
       words: mnemonicWords,
@@ -79,74 +176,64 @@ async function main() {
     submitter: blockfrostProvider.submitter,
   });
 
-  const utxos = await wallet.queryUTxOs(
-    "addr_test1wpc349ydk0cammpe2mj0q3tpl23vduxexgrx8672ehlllmgy4anud",
+  const utxos = await wallet.queryUTxOs(config.inputAddress);
+  const utxoValidators = await blockfrostProvider.fetcher.fetchAddressUTxOs(
+    config.validatorAddress,
+  );
+  const [txHashV, ixStrV] = config.txValidator.split("#");
+
+  const scriptUTxO = utxoValidators.find(
+    (u) => u.input.txHash === txHashV && u.input.outputIndex === Number(ixStrV),
   );
 
-  const scriptUTxO = await Converter.convertUTxOObjectToUTxO({
-    "47c5eaebe92025b4fe6161da228e4044cb0f5095252d5232607e951c1c4ec31b#0": {
-      address:
-        "addr_test1wpc349ydk0cammpe2mj0q3tpl23vduxexgrx8672ehlllmgy4anud",
-      datum: null,
-      datumhash: null,
-      inlineDatumhash:
-        "135a84ad0025218c2e93dd1c278b993a4cd7a4389804d0a1d099c86ded6d9673",
-      inlineDatum: {
-        constructor: 0,
-        fields: [
-          {
-            bytes: "71a1fb25090cd0d5b6be44b4859fda687c6e8e76ea1ef9f1c4d49058",
-          },
-          {
-            bytes: "7bb6f116ab94d4ca62bbb266fb4aa18f882106b2f5f36c708a656b82",
-          },
-          {
-            int: -1653909481,
-          },
-        ],
-      },
-      inlineDatumRaw:
-        "d8799f581c71a1fb25090cd0d5b6be44b4859fda687c6e8e76ea1ef9f1c4d49058581c7bb6f116ab94d4ca62bbb266fb4aa18f882106b2f5f36c708a656b823a6294a7e8ff",
-      referenceScript: null,
-      value: {
-        lovelace: 50000000,
-      },
-    },
-  })[0];
+  if (!scriptUTxO) {
+    throw new Error("Script TxHash is not exists!");
+  }
 
-  const collateralUTxO = await Converter.convertUTxOObjectToUTxO({
-    "8c086d8cc77892d36aaaeae853512877adf101b08d538d07982c117cc3d0ab24#5": {
-      address:
-        "addr_test1qpc6r7e9pyxdp4dkheztfpvlmf58cm5wwm4pa703cn2fqkpr3kmsd09nqvtg0xa5784nkgux9paaekal6shrrl07nwjszaqqx4",
-      datum: null,
-      datumhash: null,
-      inlineDatumhash: null,
-      inlineDatum: null,
-      inlineDatumRaw: null,
-      referenceScript: null,
-      value: {
-        lovelace: 5000000,
-      },
-    },
-  })[0];
+  const collateralUTxO = await utxos.find(
+    (u) =>
+      u.output.amount.length === 1 &&
+      u.output.amount[0].unit === "lovelace" &&
+      u.output.amount[0].quantity === "5000000",
+  );
 
-  const buildRedeemerData = await DatumUtils.mkConstr(0, [DatumUtils.mkInt(0)]);
+  if (!collateralUTxO) {
+    throw new Error("Collateral is not exists!");
+  }
 
+  const buildRedeemerData = DatumUtils.mkConstr(0, []);
+  console.log("Redeemer Data", buildRedeemerData);
   console.log("🔑 Script UTxO:", scriptUTxO);
   console.log("🔑 Utxos:", utxos);
+  const slotBefore = TimeUtils.unixTimeToEnclosingSlot(
+    Date.now() - 120 * 1000,
+    SLOT_CONFIG_NETWORK.PREPROD,
+  );
+  const slotAfter = TimeUtils.unixTimeToEnclosingSlot(
+    Date.now() + 60 * 1000,
+    SLOT_CONFIG_NETWORK.PREPROD,
+  );
+  console.log("Slot Before:", slotBefore);
+  console.log("Slot After:", slotAfter);
+  const pubkeyHash = getPubkeyHashFromAddress(config.inputAddress);
+  console.log("🔑 Recipient Pubkey Hash:", pubkeyHash);
+
+  // Lọc bỏ UTxO trùng txHash với script (tránh conflict)
+  const regularUtxos = utxos.filter(
+    (u) => u.input.txHash !== txHashV,
+  );
+
   const txUnlock = await txBuilder
-    .setInputs(utxos)
+    .setInputs(regularUtxos)
     .txIn(
       scriptUTxO.input.txHash,
       scriptUTxO.input.outputIndex,
       scriptUTxO.output.amount,
       scriptUTxO.output.address,
     )
-    .txInScript(
-      "59023c01010029800aba2aba1aab9faab9eaab9dab9a48888896600264653001300700198039804000cdc3a400530070024888966002600460106ea800e26466453001159800980098059baa0028cc004c038c030dd500148c03cc040c040c040c040c040c040c040c04000644646600200200644b30010018a508acc004cdc79bae30120010038a518998010011809800a01c40452300f30103010001918079808180818081808180818081808000c8c03cc04000522222259800980398089baa00d8acc004c8c8cc8966002601e005132598009808180b1baa300630173754600c602e6ea8016266e2000400a266e240040090151bad30183016375400715980099b874801000a2942294501420283013375400266e00dd69802980a1baa008482031828c054c04cdd5180118099baa0013002301237540151330043758600a60246ea8028dd7180098091baa0068a504041159800991919912cc004c03c00a264b3001301030163754600c602e6ea8c064c05cdd5002c4cdc4001000c4cdc4801000a02a375a6030602c6ea800e2b3001300b0028a508a51405080a0c04cdd500099b80375a600a60286ea80212080c60a301530133754602a60266ea8004c008c048dd500544cc010dd6180298091baa00a375c600260246ea801a2941010202045900a4c02cdd5003cc03800d2225980098020014566002601e6ea802a00716404115980098040014566002601e6ea802a00716404116403480686018601a0026e1d20003009375400716401c30070013003375400f149a26cac80081",
-    )
-    .txInInlineDatum(scriptUTxO.output.inlineDatum!)
-    .txInRedeemerValue(buildRedeemer(buildRedeemerData))
+    .txInScript(config.cborHexScript, 'V3')
+    // .txInInlineDatum(scriptUTxO.output.inlineDatum!)
+    .txInRedeemerValue(await buildRedeemer(buildRedeemerData))
     .txInCollateral(
       collateralUTxO.input.txHash,
       collateralUTxO.input.outputIndex,
@@ -154,26 +241,21 @@ async function main() {
       collateralUTxO.output.address,
     )
     .addOutput({
-      address:
-        "addr_test1qpc6r7e9pyxdp4dkheztfpvlmf58cm5wwm4pa703cn2fqkpr3kmsd09nqvtg0xa5784nkgux9paaekal6shrrl07nwjszaqqx4",
-      amount: scriptUTxO.output.amount, // send all assets back to myself
+      address: config.outputAddress,
+      amount: scriptUTxO.output.amount,
     })
-    .changeAddress(
-      "addr_test1qpc6r7e9pyxdp4dkheztfpvlmf58cm5wwm4pa703cn2fqkpr3kmsd09nqvtg0xa5784nkgux9paaekal6shrrl07nwjszaqqx4",
-    )
-    .invalidBefore(TimeUtils.unixTimeToEnclosingSlot(Date.now(), SLOT_CONFIG)) // must be after current slot
-    .invalidAfter(
-      TimeUtils.unixTimeToEnclosingSlot(
-        Date.now() + 60 * 60 * 1000,
-        SLOT_CONFIG,
-      ),
-    ) // must be within 1 hour
+    .changeAddress(config.inputAddress)
+    .requiredSignerHash(pubkeyHash!)
+    .setFee("1500000")
+    // .invalidBefore(slotBefore)
+    // .invalidAfter(slotAfter)
     .complete();
 
-  const signedCbor = await wallet.signTx(txUnlock.to_hex());
-  console.log("🔑 Transaction ID:", signedCbor);
-  const txHash = await wallet.submitTx(signedCbor);
-  console.log("🔑 Transaction:", txHash);
+  console.log("🔑 Unlocking Transaction:", txUnlock.to_hex());
+  // const signedCbor = await wallet.signTx(txUnlock.to_hex());
+  // console.log("🔑 Transaction ID:", signedCbor);
+  // const txHash = await wallet.submitTx(signedCbor);
+  // console.log("🔑 Transaction:", txHash);
 }
 
 main().catch((err) => {

@@ -114,10 +114,7 @@ async function main() {
   // Build transaction
   const txBuilder = new TxBuilder({
     isHydra: true,
-    params: {
-      minFeeA: protocolParams.minFeeA,
-      minFeeB: protocolParams.minFeeB,
-    },
+    params: protocolParams,
   });
 
   const amountInLovelace = config.amount * 1_000_000;

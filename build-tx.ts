@@ -1,11 +1,9 @@
 import {
   DatumUtils,
-  Deserializer,
   AppWallet,
   ProviderUtils,
   NETWORK_ID,
-  TimeUtils,
-  SLOT_CONFIG_NETWORK,
+  Resolver,
 } from "@hydra-sdk/core";
 import { TxBuilder } from "@hydra-sdk/transaction";
 import { CardanoWASM } from "@hydra-sdk/cardano-wasm";
@@ -55,23 +53,13 @@ async function main() {
     network: "preprod",
   });
 
-  const slot = TimeUtils.unixTimeToEnclosingSlot(
-    Math.floor(Date.now() / 1000),
-    SLOT_CONFIG_NETWORK.PREPROD,
-  );
-
   const datum = DatumUtils.mkConstr(0, [
     DatumUtils.mkBytes(
       getPubkeyHashFromAddress(
         "addr_test1qpc6r7e9pyxdp4dkheztfpvlmf58cm5wwm4pa703cn2fqkpr3kmsd09nqvtg0xa5784nkgux9paaekal6shrrl07nwjszaqqx4",
       )!,
     ),
-    DatumUtils.mkBytes(
-      getPubkeyHashFromAddress(
-        "addr_test1qpamdugk4w2dfjnzhwexd7625x8csggxkt6lxmrs3fjkhqjhfuqs4vjlfrtw79ahcaa7s5vxffdl3602pxyjr8x8a98sl4fk6n",
-      )!,
-    ),
-    DatumUtils.mkInt(slot),
+    DatumUtils.mkInt(Date.now()),
   ]);
 
   const txBuilder = new TxBuilder({
@@ -102,8 +90,8 @@ async function main() {
     .setInputs(utxos)
     .addOutput({
       address:
-        "addr_test1wpc349ydk0cammpe2mj0q3tpl23vduxexgrx8672ehlllmgy4anud",
-      amount: [{ unit: "lovelace", quantity: String(50_000_000) }],
+        "addr_test1wpqkx88tvs3897ljpgk7q43mguhsmq700r99ex6hpry5h8c3puxdp",
+      amount: [{ unit: "lovelace", quantity: String(100_000_000) }],
     })
     .txOutInlineDatumValue(datum)
     .changeAddress(
@@ -115,6 +103,8 @@ async function main() {
       )!,
     )
     .complete();
+  const txHashNotsign = await Resolver.resolveTxHash(txLock.to_hex());
+  console.log("🔑 Unsigned Transaction Hash:", txHashNotsign);
   const signedCbor = await wallet.signTx(txLock.to_hex());
   const txHash = await wallet.submitTx(signedCbor);
   console.log("🔑 Transaction:", txHash);
