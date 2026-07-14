@@ -112,7 +112,7 @@ async function main() {
       name: "mnemonic",
       message: "Nhập Mnemonic (24 từ, cách nhau bởi dấu cách):",
       initial:
-        "rule oblige upon genre boat early absurd plate news iron mask vivid strategy hamster artwork model juice junk mechanic opera screen coach fall figure",
+        "dilemma field gadget isolate admit adapt health clog empower laundry play cactus film menu cloth move seek hollow song cruel angry brass list primary",
       validate: (value) => {
         const words = value.trim().split(/\s+/);
         return words.length === 24 || words.length === 12
@@ -142,7 +142,7 @@ async function main() {
       name: "inputAddress",
       message: "Nhập địa chỉ build giao dịch:",
       initial:
-        "addr_test1qzffyx6rat8fn2aprxt7j2ukurk693t85j3nmykjyj8qttypakjzppyxaqj2yzdehqasmearegz6z0c6j2nzl72xw4jscgknrc",
+        "addr_test1qp4u0p7p67gfvgxxqf6azrdggmx5frt3pns6esda3wxdgd0kkvz0uzqnznqa7h7sl9hcanu3fm2wv3lvf60vy5fntnpq05s83p",
       validate: (value) =>
         value.startsWith("addr") ? true : "Địa chỉ phải bắt đầu bằng 'addr'",
     },
@@ -151,7 +151,7 @@ async function main() {
       name: "outputAddress",
       message: "Nhập địa chỉ nhận (output address):",
       initial:
-        "addr_test1qzffyx6rat8fn2aprxt7j2ukurk693t85j3nmykjyj8qttypakjzppyxaqj2yzdehqasmearegz6z0c6j2nzl72xw4jscgknrc",
+        "addr_test1qp4u0p7p67gfvgxxqf6azrdggmx5frt3pns6esda3wxdgd0kkvz0uzqnznqa7h7sl9hcanu3fm2wv3lvf60vy5fntnpq05s83p",
       validate: (value) =>
         value.startsWith("addr") ? true : "Địa chỉ phải bắt đầu bằng 'addr'",
     },
@@ -180,6 +180,7 @@ async function main() {
   const utxoValidators = await blockfrostProvider.fetcher.fetchAddressUTxOs(
     config.validatorAddress,
   );
+  console.log("utxoValidators", JSON.stringify(Converter.convertUTxOToUTxOObject(utxoValidators), null, 2));
   const [txHashV, ixStrV] = config.txValidator.split("#");
 
   const scriptUTxO = utxoValidators.find(
