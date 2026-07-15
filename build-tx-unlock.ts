@@ -253,10 +253,10 @@ async function main() {
     .complete();
 
   console.log("🔑 Unlocking Transaction:", txUnlock.to_hex());
-  // const signedCbor = await wallet.signTx(txUnlock.to_hex());
-  // console.log("🔑 Transaction ID:", signedCbor);
-  // const txHash = await wallet.submitTx(signedCbor);
-  // console.log("🔑 Transaction:", txHash);
+  const signedCbor = await wallet.signTx(txUnlock.to_hex());
+  console.log("🔑 Transaction ID:", signedCbor);
+  const txHash = await wallet.submitTx(signedCbor);
+  console.log("🔑 Transaction:", txHash);
 }
 
 main().catch((err) => {
