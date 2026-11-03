@@ -7,6 +7,7 @@
     "start": "ts-node build-tx.ts",
     "dev": "ts-node build-tx.ts",
     "l1-transfer": "ts-node build-tx-l1-transfer.ts",
+    "hydra-unlock": "ts-node build-tx-hydra-unlock.ts",
     "test": "echo \"Error: no test specified\" && exit 1",
     "test-memory": "node --expose-gc -r ts-node/register test-memory-leak.ts",
     "test-memory-no-gc": "ts-node test-memory-leak.ts"

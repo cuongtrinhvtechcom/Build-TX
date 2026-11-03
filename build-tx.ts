@@ -4,6 +4,7 @@ import {
   ProviderUtils,
   NETWORK_ID,
   Resolver,
+  Converter,
 } from "@hydra-sdk/core";
 import { TxBuilder } from "@hydra-sdk/transaction";
 import { CardanoWASM } from "@hydra-sdk/cardano-wasm";
@@ -83,31 +84,32 @@ async function main() {
   });
 
   const utxos = await wallet.queryUTxOs(
-    "addr_test1qpc6r7e9pyxdp4dkheztfpvlmf58cm5wwm4pa703cn2fqkpr3kmsd09nqvtg0xa5784nkgux9paaekal6shrrl07nwjszaqqx4",
+    "addr_test1qp4u0p7p67gfvgxxqf6azrdggmx5frt3pns6esda3wxdgd0kkvz0uzqnznqa7h7sl9hcanu3fm2wv3lvf60vy5fntnpq05s83p",
   );
+  console.log('UTXOS: ', JSON.stringify(Converter.convertUTxOToUTxOObject(utxos), null, 2));
 
-  const txLock = await txBuilder
-    .setInputs(utxos)
-    .addOutput({
-      address:
-        "addr_test1wpqkx88tvs3897ljpgk7q43mguhsmq700r99ex6hpry5h8c3puxdp",
-      amount: [{ unit: "lovelace", quantity: String(100_000_000) }],
-    })
-    .txOutInlineDatumValue(datum)
-    .changeAddress(
-      "addr_test1qpc6r7e9pyxdp4dkheztfpvlmf58cm5wwm4pa703cn2fqkpr3kmsd09nqvtg0xa5784nkgux9paaekal6shrrl07nwjszaqqx4",
-    )
-    .requiredSignerHash(
-      getPubkeyHashFromAddress(
-        "addr_test1qpc6r7e9pyxdp4dkheztfpvlmf58cm5wwm4pa703cn2fqkpr3kmsd09nqvtg0xa5784nkgux9paaekal6shrrl07nwjszaqqx4",
-      )!,
-    )
-    .complete();
-  const txHashNotsign = await Resolver.resolveTxHash(txLock.to_hex());
-  console.log("🔑 Unsigned Transaction Hash:", txHashNotsign);
-  const signedCbor = await wallet.signTx(txLock.to_hex());
-  const txHash = await wallet.submitTx(signedCbor);
-  console.log("🔑 Transaction:", txHash);
+  // const txLock = await txBuilder
+  //   .setInputs(utxos)
+  //   .addOutput({
+  //     address:
+  //       "addr_test1wpqkx88tvs3897ljpgk7q43mguhsmq700r99ex6hpry5h8c3puxdp",
+  //     amount: [{ unit: "lovelace", quantity: String(100_000_000) }],
+  //   })
+  //   .txOutInlineDatumValue(datum)
+  //   .changeAddress(
+  //     "addr_test1qpc6r7e9pyxdp4dkheztfpvlmf58cm5wwm4pa703cn2fqkpr3kmsd09nqvtg0xa5784nkgux9paaekal6shrrl07nwjszaqqx4",
+  //   )
+  //   .requiredSignerHash(
+  //     getPubkeyHashFromAddress(
+  //       "addr_test1qpc6r7e9pyxdp4dkheztfpvlmf58cm5wwm4pa703cn2fqkpr3kmsd09nqvtg0xa5784nkgux9paaekal6shrrl07nwjszaqqx4",
+  //     )!,
+  //   )
+  //   .complete();
+  // const txHashNotsign = await Resolver.resolveTxHash(txLock.to_hex());
+  // console.log("🔑 Unsigned Transaction Hash:", txHashNotsign);
+  // const signedCbor = await wallet.signTx(txLock.to_hex());
+  // const txHash = await wallet.submitTx(signedCbor);
+  // console.log("🔑 Transaction:", txHash);
 }
 
 main().catch((err) => {
